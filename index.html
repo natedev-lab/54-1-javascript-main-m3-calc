@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente de Medicina Nuclear</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/Assets/styles.css">
+</head>
+<body>
+<style>
+    /* Estilo sección de resultados */
+.monitor-card {
+    background: #111827;
+    color: #e5e7eb;
+}
+
+.monitor-header {
+    background: rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    border-top-left-radius: 16px !important;
+    border-top-right-radius: 16px !important;
+}
+
+.activity-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 4.5rem;
+    line-height: 1;
+    font-weight: 700;
+    color: #10b981; /* Verde brillante digital */
+    text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    margin: 1rem 0 0 0;
+}
+
+.form-label {
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    padding: 0.6rem 1rem;
+}
+
+.form-control:focus, .form-select:focus {
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+    border-color: #86b7fe;
+}
+</style>
+<body>
+
+<div class="container mt-5 mb-5">
+    <h2 class="text-center mb-5 main-title">
+        <span style="font-size: 1.2em;">☢️</span><br>
+        Asistente de Decaimiento Radiactivo
+    </h2>
+    
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100 custom-card">
+                <div class="card-header card-header-custom">
+                    <h5 class="mb-0 fw-bold">📋 Datos del Vial y Examen</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form id="decayForm">
+                        <div class="mb-4">
+                            <label class="form-label">Radiofármaco</label>
+                            <select id="isotope" class="form-select bg-light">
+                                </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Tipo de Examen</label>
+                            <select id="examType" class="form-select bg-light">
+                                <option value="general">General / Otro</option>
+                                <option value="renal">Renal (Ej. DMSA/DTPA)</option>
+                                <option value="oseo">Óseo (Cintigrama)</option>
+                                <option value="cardiaco">Cardíaco (Perfusión Miocárdica MIBI)</option>
+                                <option value="tiroideo">Tiroideo (Iodo-131 / Captación)</option>
+                            </select>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Actividad Inicial</label>
+                                <div class="input-group shadow-sm rounded-3">
+                                    <input type="number" id="initialActivity" class="form-control border-end-0" value="25" step="any" required>
+                                    <select id="unit" class="form-select border-start-0 bg-light" style="max-width: 100px;">
+                                        <option value="mCi">mCi</option>
+                                        <option value="MBq">MBq</option>
+                                    </select>
+                                </div>
+                                <small id="radiationError" class="text-danger fw-bold d-none mt-1 d-block">⚠️ Radiación alta (>30 mCi)</small>
+                            </div>
+                           <div class="col-md-6 mt-3 mt-md-0">
+                            <label class="form-label">Volumen Inicial (mL)</label>
+                            <input type="number" id="initialVolume" class="form-control shadow-sm" value="0" step="any">
+                            <small id="volumeError" class="text-danger fw-bold d-none mt-1 d-block">⚠️ El volumen debe ser mayor a cero.</small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Hora de Calibración</label>
+                            <input type="datetime-local" id="calibrationTime" class="form-control shadow-sm bg-light" required>
+                        </div>
+                        
+                        <hr class="text-muted my-4">
+                        
+                        <h6 class="text-primary fw-bold mb-3"><span class="fs-5">👤</span> Datos Clínicos del Paciente</h6>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Peso del Paciente (kg)</label>
+                            <input type="number" id="patientWeight" class="form-control shadow-sm" value="70" step="any" required>
+                            <small id="weightError" class="text-danger fw-bold d-none mt-1 d-block">⚠️ El peso debe ser mayor a cero.</small>
+                        </div>
+
+                        <div id="cardiacOptions" class="p-3 bg-light border-0 rounded-3 shadow-sm d-none mb-4">
+                            <h6 class="text-secondary fw-bold mb-3">Protocolo de Estrés Farmacológico</h6>
+                            
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="isPediatric">
+                                <label class="form-check-check-label text-danger fw-bold" for="isPediatric">¿Paciente Pediátrico?</label>
+                            </div>
+
+                            <div id="adultOptions" class="ms-1 p-2 border-start border-3 border-secondary">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="canExercise" checked>
+                                    <label class="form-check-label" for="canExercise">¿Puede realizar ejercicio físico?</label>
+                                </div>
+                                <small class="text-muted ms-5">Cálculo de estrés farmacológico automático si no puede.</small>
+                            </div>
+
+                            <div id="pediatricOptions" class="ms-1 p-2 border-start border-3 border-danger d-none">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="needsStress">
+                                    <label class="form-check-label" for="needsStress">¿Requiere estrés farmacológico?</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="text-muted my-4">
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-success fw-bold">Dosis Prescrita (Manual)</label>
+                                <input type="number" id="prescribedDose" class="form-control shadow-sm" step="any" disabled>
+                                <small id="doseError" class="text-danger fw-bold d-none mt-1 d-block">❌ Alerta: Dosis supera límite diario (25 mCi).</small>
+                                <small class="text-muted d-block">Cantidad máxima a inyectar (en mCi).</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Hora de la Cita</label>
+                                <input type="datetime-local" id="appointmentTime" class="form-control shadow-sm bg-light" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card h-100 custom-card monitor-card">
+                <div class="card-header monitor-header p-4">
+                    <h5 class="mb-0 fw-bold text-center text-uppercase tracking-wider">
+                        <span class="text-danger">●</span> Monitor en Tiempo Real
+                    </h5>
+                </div>
+                <div class="card-body p-4 text-center d-flex flex-column justify-content-center">
+                    
+                    <div class="mb-5">
+                        <h6 class="text-muted text-uppercase fw-bold" style="letter-spacing: 1px;">Actividad Actual del Vial</h6>
+                        <div id="currentActivityDisplay" class="activity-display">0.00</div>
+                        <p id="unitDisplay" class="fs-4 mt-2 text-secondary fw-bold">mCi</p>
+                    </div>
+                    
+                    <div class="alert alert-warning shadow-sm mt-3" style="background-color: #fff3cd; color: #856404;" role="alert">
+                        <span class="d-block text-uppercase fw-bold mb-2" style="font-size: 0.85rem; letter-spacing: 1px;">Volumen a inyectar en la cita</span>
+                        <span id="injectionVolume" class="fs-1 fw-bold">--</span> 
+                        <span id="injectionUnit" class="fs-5 fw-bold ms-1">mL</span>
+                    </div>
+
+                    <div id="dipiAlert" class="alert alert-info shadow-sm mt-3 d-none" style="background-color: #cff4fc; color: #055160;" role="alert">
+                        <span class="d-block text-uppercase fw-bold mb-2" style="font-size: 0.85rem; letter-spacing: 1px;">Dosis de Dipiridamol</span>
+                        <span id="dipiDose" class="fs-2 fw-bold text-primary">0.00</span> 
+                        <span class="fs-5 fw-bold ms-1 text-primary">mg</span>
+                        <div class="mt-2 pt-2 border-top border-info opacity-75">
+                            <small class="fw-bold">Basado en <span id="dipiFactor">0.00</span> mg/kg</small>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="welcomeModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">☢️ Asistente de Decaimiento Radiactivo</h5>
+            </div>
+            <div class="modal-body">
+                <p>Para comenzar a registrar los cálculos y mantener la radioprotección, ingresa tu nombre o identificador:</p>
+                <input type="text" class="form-control" id="userNameInput" placeholder="Ej. Tecnólogo Médico.">
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary px-5" id="saveNameBtn">Comenzar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+    <div id="validationToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <strong>¡Alerta de Radioprotección!</strong> Límite de bioseguridad superado o parámetros fuera de norma.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="calc.js"></script>
+</body>
+</html>
